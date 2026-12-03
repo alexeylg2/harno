@@ -4,12 +4,13 @@ import Foundation
 /// Harno — пробный период: Claude через посредник Harno, без своего ключа (`Trial`).
 /// Порядок случаев — порядок в списках: облачные первыми (ими пользуется большинство), локальные в конце.
 enum ProviderID: String, Codable, CaseIterable, Identifiable {
-    case anthropic, openAI, gemini, deepSeek, deepL, harno, lmStudio, ollama
+    case chatGPT, anthropic, openAI, gemini, deepSeek, deepL, harno, lmStudio, ollama
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
+        case .chatGPT: return "ChatGPT"
         case .lmStudio: return "LM Studio"
         case .ollama: return "Ollama"
         case .anthropic: return "Claude"
@@ -50,6 +51,7 @@ enum ProviderID: String, Codable, CaseIterable, Identifiable {
     var defaultModel: String {
         switch self {
         case .lmStudio, .ollama: return ""
+        case .chatGPT: return "" // первая из моделей, доступных аккаунту
         case .anthropic: return "claude-sonnet-5-5"
         case .openAI: return "gpt-6.1-sol"
         case .gemini: return "gemini-3.6-flash"
@@ -62,7 +64,7 @@ enum ProviderID: String, Codable, CaseIterable, Identifiable {
     /// Где получить API-ключ.
     var keyPage: URL? {
         switch self {
-        case .lmStudio, .ollama, .harno: return nil
+        case .lmStudio, .ollama, .harno, .chatGPT: return nil
         case .anthropic: return URL(string: "https://platform.claude.com/settings/keys")
         case .openAI: return URL(string: "https://platform.openai.com/api-keys")
         case .gemini: return URL(string: "https://aistudio.google.com/apikey")

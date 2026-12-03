@@ -133,6 +133,7 @@ struct EnhancerView: View {
                 )) {
                     Text(verbatim: settings.isConfigured(provider) || provider == .harno
                          ? settings.label(for: provider)
+                         : provider == .chatGPT ? String(localized: "ChatGPT — войти…")
                          : String(localized: "\(provider.title) — добавить ключ…"))
                 }
             }
@@ -180,6 +181,12 @@ struct EnhancerView: View {
                     openSettings()
                 }
                 .fixedSize()
+            }
+            // План ChatGPT: рядом с подписью «Используется план ChatGPT» — ссылка на его лимиты.
+            if session.activeStyle != nil && session.currentProvider == .chatGPT && !missingDocuments {
+                Link("Управлять лимитами", destination: ChatGPTAccount.manageUsageURL)
+                    .font(.caption)
+                    .fixedSize()
             }
             Spacer()
             if session.isRunning {

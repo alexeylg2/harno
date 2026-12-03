@@ -20,6 +20,8 @@ enum Main {
 enum Brand {
     static let credit = "Harno by TEHNOKRAT"
     static let site = "tehnokrat.ua"
+    /// Открытый код (GPL-3.0): снимок выкладывает `scripts/publish-source.sh`.
+    static let sourceURL = URL(string: "https://github.com/alexeylg2/harno")!
 
     static func siteURL(from place: String) -> URL {
         URL(string: "https://tehnokrat.ua/?utm_source=harno&utm_medium=app&utm_content=\(place)")!
@@ -129,7 +131,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             model.step = step
         } else {
             let model = OnboardingModel(step: step)
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 500),
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 560),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.title = String(localized: "Добро пожаловать в Harno")
             window.isReleasedWhenClosed = false
@@ -383,6 +385,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let credits = NSMutableAttributedString(string: Brand.credit + "\n", attributes: [.font: NSFont.systemFont(ofSize: 11)])
         credits.append(NSAttributedString(string: Brand.site, attributes: [
             .font: NSFont.systemFont(ofSize: 11), .link: Brand.siteURL(from: "about"),
+        ]))
+        credits.append(NSAttributedString(string: "\n" + String(localized: "Открытый код (GPL-3.0)"), attributes: [
+            .font: NSFont.systemFont(ofSize: 11), .link: Brand.sourceURL,
         ]))
         let centered = NSMutableParagraphStyle()
         centered.alignment = .center

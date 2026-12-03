@@ -59,6 +59,7 @@ final class EnhancerSession: ObservableObject {
                 : String(localized: "⌘↩ — заменить · Esc — закрыть")
         }
         guard activeStyle != nil else { return String(localized: "У каждого стиля своя модель — она появится после выбора стиля") }
+        if currentProvider == .chatGPT { return String(localized: "Используется план ChatGPT") }
         return currentProvider.isCloud ? String(localized: "Текст будет отправлен в облако") : String(localized: "Обработка на этом Mac")
     }
 

@@ -1,7 +1,7 @@
 # Harno
 
 A free macOS menu bar app (Apple Silicon and Intel) that improves text with an LLM, either local through LM Studio or Ollama or in the cloud
-(Claude, OpenAI, Gemini, DeepSeek). Translation styles can also use the DeepL API.
+(your ChatGPT plan, Claude, OpenAI, Gemini, DeepSeek). Translation styles can also use the DeepL API.
 
 **Download:** [harno.tehnokrat.ua](https://harno.tehnokrat.ua) — a notarized build that updates itself.
 Made by [TEHNOKRAT](https://tehnokrat.ua).
@@ -99,6 +99,12 @@ with every request, so nothing needs to be set there. DeepL isn't available for 
   `/api/chat` and sets `num_ctx` per request (8K, 32K or 128K tokens, in steps so the model isn't reloaded on every
   text) — on the llama.cpp engine (GGUF models, Intel Macs) Ollama would otherwise silently cut long texts and knowledge
   bases to its small default context. The MLX engine on Apple Silicon (Ollama 0.40) doesn't truncate and ignores `num_ctx`. Harno always sends `think: false`. Ollama also runs on Intel Macs.
+- **ChatGPT plan:** Settings → Models → ChatGPT → **Continue with ChatGPT** ([Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source)).
+  The browser signs in at OpenAI (PKCE, callback on `http://127.0.0.1:1455/auth/callback` or a free port), the app verifies the
+  ID token (RS256, issuer, audience, nonce) and keeps the tokens in the Keychain (`chatgpt-session`; the issued client id and the
+  host id stay after sign-out). Requests go straight to the Responses API with the user's token (`store: false`, `stream: true`,
+  `reasoning.effort: low`) and use their ChatGPT plan (Plus, Pro, Go, Business); access tokens are refreshed an hour at a time,
+  one refresh at a time since refresh tokens rotate. The window shows **Manage usage** (chatgpt.com/settings/usage) next to the model.
 - **Cloud models (optional):** Settings → Models → paste a Claude, OpenAI, Gemini, DeepSeek or DeepL API key and choose a model.
   Keys are stored in the macOS Keychain. If LM Studio or Ollama is off, text is never sent to the cloud automatically; the app only reports the error.
 - **Each style has its own model:** the menu at the bottom left of the window shows the chosen style's model and changes it
@@ -240,6 +246,7 @@ adding `--result "text"` skips the model and shows that result instead (used for
 | `LanguageDetector.swift` | Detects the source language for translation styles (distinctive RU/UA letters + `NLLanguageRecognizer`) |
 | `LLMProvider.swift` | `LLMProvider` protocol, `OpenAICompatibleProvider` (LM Studio, OpenAI, Gemini, DeepSeek), streaming, stripping `<think>` |
 | `OllamaProvider.swift` | Ollama through its native `/api/chat` with a per-request context size (`num_ctx`) |
+| `ChatGPT.swift` | Sign in with ChatGPT (OAuth with PKCE and a loopback callback, ID token check, token refresh and revocation) and `ChatGPTProvider` (Responses API with the user's plan) |
 | `AnthropicProvider.swift` | Claude through the Messages API (`anthropic-version: 2026-10-21`, SSE streaming) |
 | `DeepLProvider.swift` | DeepL API `/v2/translate` (Free/Pro by key, key check through `/v2/usage`) |
 | `Providers.swift`, `Keychain.swift` | Provider list, default models, API key storage (Keychain service = bundle id; keys are cached after the first read) |

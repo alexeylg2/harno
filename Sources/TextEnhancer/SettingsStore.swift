@@ -188,9 +188,14 @@ final class SettingsStore: ObservableObject {
         keysRevision += 1
     }
 
-    /// Провайдер готов к работе: LM Studio — всегда, облачный — когда задан ключ, Harno — пока остались бесплатные запросы.
+    /// Вход в ChatGPT выполнен или завершён: окна и настройки перерисовываются, как после смены ключа.
+    func credentialsChanged() { keysRevision += 1 }
+
+    /// Провайдер готов к работе: LM Studio — всегда, облачный — когда задан ключ, Harno — пока остались бесплатные запросы,
+    /// ChatGPT — когда выполнен вход с разрешением расходовать план.
     func isConfigured(_ provider: ProviderID) -> Bool {
         if provider == .harno { return trialRemaining > 0 }
+        if provider == .chatGPT { return ChatGPTAccount.shared.session?.hasPlanUsage == true }
         return !provider.isCloud || !apiKey(for: provider).isEmpty
     }
 
@@ -227,6 +232,7 @@ final class SettingsStore: ObservableObject {
         case .deepSeek: return OpenAICompatibleProvider(flavor: .deepSeek, baseURL: "https://api.deepseek.com", apiKey: apiKey(for: id))
         case .anthropic: return AnthropicProvider(apiKey: apiKey(for: id))
         case .deepL: return DeepLProvider(apiKey: apiKey(for: id))
+        case .chatGPT: return ChatGPTProvider()
         case .harno: return AnthropicProvider(base: Trial.base.appendingPathComponent("v1").absoluteString,
                                               trialInstall: Trial.installID)
         }
@@ -241,6 +247,7 @@ final class SettingsStore: ObservableObject {
                 : String(localized: "Harno · быстрый старт закончился")
         }
         let model = model(for: provider)
+        if provider == .chatGPT, model.isEmpty { return String(localized: "ChatGPT · ваш план") }
         return provider.title + " · " + (model.isEmpty ? String(localized: "загруженная модель") : model)
     }
 

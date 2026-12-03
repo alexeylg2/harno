@@ -88,7 +88,7 @@ final class OnboardingModel: ObservableObject {
     /// или Ollama, — стили, которые ещё не запускали, пойдут в неё: свою модель настраивают, чтобы ею пользоваться.
     /// Выбранный провайдер не готов (сервер не запущен, бесплатные запросы закончились) — первый готовый.
     func pickDefaultProvider() {
-        let own = (Self.cloudProviders + [.lmStudio, .ollama]).first(where: isReady)
+        let own = ([.chatGPT] + Self.cloudProviders + [.lmStudio, .ollama]).first(where: isReady)
         if settings.activeProvider == .harno, let own {
             settings.activeProvider = own
             return
@@ -115,6 +115,7 @@ final class OnboardingModel: ObservableObject {
 struct OnboardingView: View {
     @ObservedObject var model: OnboardingModel
     @ObservedObject private var settings = SettingsStore.shared
+    @ObservedObject private var chatGPT = ChatGPTAccount.shared
 
     var body: some View {
         VStack(spacing: 0) {
@@ -154,7 +155,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 28)
             .padding(.vertical, 14)
         }
-        .frame(width: 620, height: 500)
+        .frame(width: 620, height: 560)
         .tint(.brandSlate)
         .focusEffectDisabled()
         .task { await settings.refreshTrial() }
@@ -208,6 +209,16 @@ struct OnboardingView: View {
                                : Text("Запросы быстрого старта закончились — подключите модель ниже.")) {
                     EmptyView()
                 }
+                StatusCard(ok: settings.isConfigured(.chatGPT), icon: "bubble.left.and.bubble.right", title: Text("Подписка ChatGPT"),
+                           detail: settings.isConfigured(.chatGPT)
+                               ? Text("Вход выполнен: \(chatGPT.session?.email ?? "ChatGPT")")
+                               : Text("Plus, Pro, Go или Business — запросы идут из вашего плана, без API-ключа.")) {
+                    if chatGPT.signingIn {
+                        Button("Отмена") { chatGPT.cancelSignIn() }
+                    } else {
+                        Button("Продолжить с ChatGPT") { signInChatGPT() }
+                    }
+                }
                 StatusCard(ok: settings.isConfigured(.deepL), icon: "character.bubble", title: Text(verbatim: "DeepL"),
                            detail: settings.isConfigured(.deepL)
                                ? Text("Ключ добавлен — переводы готовы.")
@@ -229,6 +240,19 @@ struct OnboardingView: View {
                           hint: "Скачайте Ollama и модель: ollama pull qwen3.5:9b")
             }
             .id(settings.keysRevision)
+        }
+    }
+
+    private func signInChatGPT() {
+        Task {
+            do {
+                try await chatGPT.signIn()
+            } catch ChatGPTError.cancelled {
+            } catch {
+                let alert = NSAlert()
+                alert.messageText = error.localizedDescription
+                alert.runModal()
+            }
         }
     }
 

@@ -359,7 +359,8 @@ private struct ModelTab: View {
                     ForEach(ProviderID.available(forTranslation: false)) { provider in
                         Text(verbatim: provider == .harno ? settings.label(for: provider)
                              : settings.isConfigured(provider)
-                             ? provider.title : String(localized: "\(provider.title) (нет ключа)")).tag(provider)
+                             ? provider.title : provider == .chatGPT ? String(localized: "ChatGPT (нет входа)")
+                             : String(localized: "\(provider.title) (нет ключа)")).tag(provider)
                     }
                 }
                 .id(settings.keysRevision)
@@ -442,6 +443,7 @@ private struct ProviderSection: View {
         switch provider {
         case .lmStudio, .ollama: return "Бесплатно, работает на этом Mac"
         case .deepL: return "Только переводы, нужен API-ключ"
+        case .chatGPT: return "Подписка ChatGPT, без ключа"
         default: return "Нужен API-ключ"
         }
     }
@@ -478,6 +480,8 @@ private struct ProviderSection: View {
             TextField("Адрес сервера", text: $settings.serverURL)
         } else if provider == .ollama {
             TextField("Адрес сервера", text: $settings.ollamaURL)
+        } else if provider == .chatGPT {
+            ChatGPTAccountRows()
         } else {
             LabeledContent("API-ключ") {
                 HStack {
@@ -505,6 +509,7 @@ private struct ProviderSection: View {
             HStack {
                 Picker("Модель", selection: modelBinding) {
                     if provider == .lmStudio { Text("Загруженная в LM Studio").tag("") }
+                    if provider == .chatGPT { Text("Первая из доступных").tag("") }
                     if provider == .ollama { Text("Загруженная в Ollama или первая из скачанных").tag("") }
                     ForEach(models, id: \.self) { Text($0).tag($0) }
                     let current = settings.model(for: provider)
@@ -551,7 +556,9 @@ private struct ProviderSection: View {
                 showGuide = true
                 status = String(localized: "Ollama запущена, но моделей нет. Скачайте модель в приложении Ollama или командой ollama pull qwen3.5:9b.")
             } else {
-                status = provider.isCloud
+                status = provider == .chatGPT
+                    ? String(localized: "Вход выполнен, моделей: \(models.count)")
+                    : provider.isCloud
                     ? String(localized: "Ключ работает, моделей: \(models.count)")
                     : String(localized: "Сервер доступен, моделей: \(models.count)")
             }
@@ -563,6 +570,63 @@ private struct ProviderSection: View {
             case .ollama: status = String(localized: "Ollama не отвечает: откройте приложение Ollama или скачайте его на ollama.com")
             default: status = error.localizedDescription
             }
+        }
+    }
+}
+
+/// Вход через ChatGPT вместо поля для ключа: аккаунт, «Используется план ChatGPT» и ссылка на лимиты.
+private struct ChatGPTAccountRows: View {
+    @ObservedObject private var account = ChatGPTAccount.shared
+    @State private var error: String?
+
+    var body: some View {
+        if let session = account.session {
+            LabeledContent("Аккаунт") {
+                HStack {
+                    Text(verbatim: session.email ?? session.subject).textSelection(.enabled)
+                    Button("Выйти") { Task { await account.signOut() } }
+                }
+            }
+            if session.hasPlanUsage {
+                HStack {
+                    Label("Используется план ChatGPT", systemImage: "checkmark.circle.fill").foregroundStyle(.green)
+                    Spacer()
+                    Link("Управлять лимитами", destination: ChatGPTAccount.manageUsageURL)
+                }
+                .font(.caption)
+            } else {
+                HStack {
+                    Text("При входе не разрешено расходовать план ChatGPT — без этого запросы не пойдут.")
+                        .font(.caption).foregroundStyle(.orange)
+                    Spacer()
+                    Button("Войти снова", action: signIn)
+                }
+            }
+        } else {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Используйте свой план ChatGPT")
+                    Text("Запросы Harno расходуют лимиты вашей подписки ChatGPT (Plus, Pro, Go или Business) — без API-ключа.")
+                        .font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                if account.signingIn {
+                    Text("Ждём вход в браузере…").font(.caption).foregroundStyle(.secondary)
+                    Button("Отмена") { account.cancelSignIn() }
+                } else {
+                    Button("Продолжить с ChatGPT", action: signIn)
+                }
+            }
+        }
+        if let error {
+            Label(error, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.caption)
+        }
+    }
+
+    private func signIn() {
+        error = nil
+        Task {
+            do { try await account.signIn() } catch ChatGPTError.cancelled {} catch { self.error = error.localizedDescription }
         }
     }
 }
