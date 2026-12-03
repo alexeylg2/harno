@@ -99,10 +99,18 @@ final class ChatGPTAccount: ObservableObject {
     @Published private(set) var session: ChatGPTSession?
     @Published private(set) var signingIn = false
     private var refreshTask: Task<ChatGPTSession, Error>?
+    private var renewal: Task<Void, Never>?
     private var callback: LoopbackCallback?
+    /// За сколько до истечения токена продлевать вход в фоне.
+    private static let renewAhead: TimeInterval = 300
 
     private init() {
-        session = Keychain.get(Self.sessionAccount).flatMap { try? JSONDecoder().decode(ChatGPTSession.self, from: Data($0.utf8)) }
+        session = Self.loadSaved()
+        scheduleRenewal()
+    }
+
+    private static func loadSaved() -> ChatGPTSession? {
+        Keychain.get(sessionAccount).flatMap { try? JSONDecoder().decode(ChatGPTSession.self, from: Data($0.utf8)) }
     }
 
     /// Постоянный номер этого Mac для OpenAI (ext_agent_host_id): случайный, не связан с пользователем.
@@ -207,9 +215,17 @@ final class ChatGPTAccount: ObservableObject {
 
     /// Действующий токен доступа: за пару минут до истечения обновляем. Обновления идут по одному —
     /// токен обновления одноразовый, два параллельных обновления испортили бы вход.
-    func accessToken() async throws -> String {
-        guard let current = session else { throw ChatGPTError.signInAgain }
-        if current.expiresAt.timeIntervalSinceNow > 120 { return current.accessToken }
+    func accessToken(renewingWithin margin: TimeInterval = 120) async throws -> String {
+        guard var current = session else { throw ChatGPTError.signInAgain }
+        // Токены мог уже обновить другой экземпляр с тем же входом (например, после перезапуска приложения).
+        // Тогда наш токен обновления израсходован: берём свежие из Связки ключей, иначе OpenAI отклонил бы вход.
+        if current.expiresAt.timeIntervalSinceNow <= margin, let saved = Self.loadSaved(),
+           saved.subject == current.subject, saved.expiresAt > current.expiresAt {
+            session = saved
+            scheduleRenewal()
+            current = saved
+        }
+        if current.expiresAt.timeIntervalSinceNow > margin { return current.accessToken }
         if let refreshTask { return try await refreshTask.value.accessToken }
         let task = Task { try await self.refresh(current) }
         refreshTask = task
@@ -256,11 +272,37 @@ final class ChatGPTAccount: ObservableObject {
         return updated
     }
 
+    /// Продлевает вход в фоне незадолго до истечения токена (он живёт час). Иначе первый запрос после паузы
+    /// ждал бы обновления токенов — лишние 2–3 секунды. После каждого обновления store() назначает следующее.
+    private func scheduleRenewal() {
+        renewal?.cancel()
+        guard session != nil else { renewal = nil; return }
+        renewal = Task { [weak self] in
+            var retry = false
+            while !Task.isCancelled {
+                guard let expiresAt = self?.session?.expiresAt else { return }
+                // Task.sleep идёт по ContinuousClock: время сна Mac тоже считается, после пробуждения продлим сразу.
+                let wait = retry ? 60 : max(expiresAt.timeIntervalSinceNow - Self.renewAhead, 1)
+                try? await Task.sleep(for: .seconds(wait))
+                guard !Task.isCancelled, let self else { return }
+                do {
+                    _ = try await self.accessToken(renewingWithin: Self.renewAhead)
+                    retry = false
+                } catch ChatGPTError.signInAgain {
+                    return // вход отозван: продлевать нечего, настройки покажут «Войти снова»
+                } catch {
+                    retry = true // нет сети (например, сразу после сна) — повторим через минуту
+                }
+            }
+        }
+    }
+
     private func store(_ value: ChatGPTSession?) {
         session = value
         let json = value.flatMap { try? JSONEncoder().encode($0) }.map { String(decoding: $0, as: UTF8.self) }
         Keychain.set(json ?? "", for: Self.sessionAccount)
         SettingsStore.shared.credentialsChanged()
+        scheduleRenewal()
     }
 
     /// Окно «Вы используете свой план ChatGPT» — один раз, после первого входа с разрешением на план.

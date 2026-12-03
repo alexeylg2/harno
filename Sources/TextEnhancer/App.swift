@@ -46,6 +46,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             settings.launchAtLogin = true
         }
         NSApp.mainMenu = makeMainMenu()
+        _ = ChatGPTAccount.shared // вход ChatGPT продлевается в фоне с запуска, а не с первого запроса
         NSApp.appearance = settings.theme.appearance
         settings.onThemeChange = { [weak self] in
             guard let self else { return }

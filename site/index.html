@@ -681,6 +681,11 @@ const FEEDBACK = "https://tally.so/r/M11B7E";
 // «Що нового»: новые версии — сверху. kind: new — новое, improved — улучшено, fixed — исправлено.
 // Пишем для пользователей, а не о коде; служебные релизы без заметных изменений не добавляем.
 const CHANGES = [
+  { v: "0.5.0 (107)", date: "2026-12-03", items: [
+    { kind: "improved",
+      ua: "Підписка ChatGPT: перший запит після перерви більше не чекає, поки оновиться вхід, — Harno оновлює його заздалегідь, у фоні.",
+      en: "ChatGPT subscription: the first request after a break no longer waits for the sign-in to renew — Harno renews it ahead of time, in the background." },
+  ] },
   { v: "0.5.0 (105)", date: "2026-12-03", items: [
     { kind: "new",
       ua: "Ваша підписка ChatGPT без ключа API: «Продовжити з ChatGPT» у Налаштування → Моделі або у вікні знайомства. Запити йдуть напряму в OpenAI й витрачають ліміти вашого плану (Plus, Pro, Go чи Business), а поруч із моделлю є посилання «Керувати лімітами».",
