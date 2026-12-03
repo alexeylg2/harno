@@ -1,0 +1,14 @@
+.build/
+build/
+.swiftpm/
+.DS_Store
+dist/
+
+# Полноэкранные исходники скриншотов сайта (≈240 МБ) — в репозиторий не кладём
+site/ua/
+site/en/
+
+# Локальные рабочие данные
+Database/
+data.md
+worker/.wrangler/

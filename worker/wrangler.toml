@@ -1,0 +1,34 @@
+# Посредник проверки обновлений Harno. Развернуть: cd worker && npx wrangler@4 deploy
+name = "harno-updates"
+main = "src/index.js"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+# Журналы запросов (с IP) не включаем: сохраняется только число проверок за сутки.
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "harno-updates"
+database_id = "45b1f439-f46f-460b-aa5f-7c046e38f041"
+
+# Пробный период (src/trial.js). Ключ Claude — секрет UPSTREAM_KEY: npx wrangler@4 secret put UPSTREAM_KEY
+[vars]
+UPSTREAM_URL = "https://api.anthropic.com/v1/messages"
+# Пока пользователей мало, все бесплатные запросы — на Sonnet (с 30.11.2026). Чтобы сэкономить, верните
+# TRIAL_MODEL = "claude-haiku-5-5": «Колорит» останется на Sonnet — у него живой текст заметно лучше.
+TRIAL_MODEL = "claude-sonnet-5-5"
+TRIAL_MODEL_CREATIVE = "claude-sonnet-5-5"
+ANTHROPIC_VERSION = "2026-10-21"
+
+# Частота пробных запросов: на установку и на адрес; счётчики живут у Cloudflare, у нас не сохраняются.
+[[ratelimits]]
+name = "TRIAL_LIMITER"
+namespace_id = "1001"
+simple = { limit = 10, period = 60 }
+
+[[ratelimits]]
+name = "IP_LIMITER"
+namespace_id = "1002"
+simple = { limit = 30, period = 60 }
