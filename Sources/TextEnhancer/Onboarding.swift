@@ -210,6 +210,7 @@ struct OnboardingView: View {
                     EmptyView()
                 }
                 StatusCard(ok: settings.isConfigured(.chatGPT), icon: "bubble.left.and.bubble.right", title: Text("Подписка ChatGPT"),
+                           badge: String(localized: "без API"),
                            detail: settings.isConfigured(.chatGPT)
                                ? Text("Вход выполнен: \(chatGPT.session?.email ?? "ChatGPT")")
                                : Text("Plus, Pro, Go или Business — запросы идут из вашего плана, без API-ключа.")) {
@@ -220,6 +221,7 @@ struct OnboardingView: View {
                     }
                 }
                 StatusCard(ok: settings.isConfigured(.deepL), icon: "character.bubble", title: Text(verbatim: "DeepL"),
+                           badge: String(localized: "лучше для перевода"),
                            detail: settings.isConfigured(.deepL)
                                ? Text("Ключ добавлен — переводы готовы.")
                                : Text("Только переводы. Первый миллион символов — бесплатно.")) {
@@ -227,16 +229,17 @@ struct OnboardingView: View {
                 }
                 let cloud = model.cloudReady
                 StatusCard(ok: !cloud.isEmpty, icon: "cloud", title: Text("Облачные модели"),
+                           badge: String(localized: "работают быстрее"),
                            detail: cloud.isEmpty
                                ? Text("Claude, OpenAI, Gemini, DeepSeek — платите только за API по своему ключу.")
                                : Text("Ключ добавлен: \(cloud.map(\.title).joined(separator: ", "))")) {
                     if cloud.isEmpty { Button("Добавить ключ") { model.onOpenSettings("models") } }
                 }
                 if ProviderID.lmStudio.isSupported {
-                    localCard(.lmStudio, state: model.lmStudio, recommended: true,
+                    localCard(.lmStudio, state: model.lmStudio,
                               hint: "Скачайте LM Studio (не Bionic — в нём нет сервера) и модель, например Qwen3.5 9B. Затем включите сервер: Developer → Start server.")
                 }
-                localCard(.ollama, state: model.ollama, recommended: !ProviderID.lmStudio.isSupported,
+                localCard(.ollama, state: model.ollama,
                           hint: "Скачайте Ollama и модель: ollama pull qwen3.5:9b")
             }
             .id(settings.keysRevision)
@@ -256,7 +259,7 @@ struct OnboardingView: View {
         }
     }
 
-    private func localCard(_ provider: ProviderID, state: OnboardingModel.Local, recommended: Bool,
+    private func localCard(_ provider: ProviderID, state: OnboardingModel.Local,
                            hint: LocalizedStringKey) -> some View {
         let detail: Text
         switch state {
@@ -266,7 +269,7 @@ struct OnboardingView: View {
         case .found(let name): detail = Text("Готово: \(name)")
         }
         return StatusCard(ok: state.isReady, icon: "desktopcomputer", title: Text(verbatim: provider.title),
-                          badge: recommended ? String(localized: "рекомендуем") : nil, detail: detail) {
+                          badge: String(localized: "локально и приватно"), detail: detail) {
             if state == .notRunning {
                 VStack(alignment: .trailing, spacing: 4) {
                     if let url = provider.downloadURL { Link("Скачать", destination: url) }

@@ -277,7 +277,10 @@
 "Сначала подключите модель" = "Connect a model first";
 "Только переводы. Первый миллион символов — бесплатно." = "Translations only. The first million characters are free.";
 "привет, сегодна не успею на встречу патамушто машина сламалась. давай перенесём на завтра на 10 утра? презентацию скину вечером в pdf" = "hi, cant make it to the meting today becuase my car broke down. can we move it to tomorow at 10am? ill send the slides tonight as a pdf";
-"рекомендуем" = "recommended";
+"без API" = "no API key";
+"лучше для перевода" = "best for translation";
+"работают быстрее" = "faster";
+"локально и приватно" = "local and private";
 
 /* Перенос в «Программы» */
 "Перенести Harno в «Программы»?" = "Move Harno to Applications?";
