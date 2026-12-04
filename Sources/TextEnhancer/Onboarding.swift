@@ -155,7 +155,7 @@ struct OnboardingView: View {
             .padding(.horizontal, 28)
             .padding(.vertical, 14)
         }
-        .frame(width: 620, height: 560)
+        .frame(width: 620, height: 600)
         .tint(.brandSlate)
         .focusEffectDisabled()
         .task { await settings.refreshTrial() }
@@ -443,13 +443,15 @@ private struct StatusCard<Action: View>: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 6) {
                     title.fontWeight(.medium)
+                    // Плашка — преимущество варианта: оранжевая, пока он не подключён, зелёная — когда уже доступно.
                     if let badge {
+                        let tint: Color = ok ? .green : .orange
                         Text(badge)
                             .font(.caption)
                             .padding(.horizontal, 6)
                             .padding(.vertical, 1)
-                            .background(Color.green.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
-                            .foregroundStyle(.green)
+                            .background(tint.opacity(0.15), in: RoundedRectangle(cornerRadius: 4))
+                            .foregroundStyle(tint)
                     }
                 }
                 if let detail {

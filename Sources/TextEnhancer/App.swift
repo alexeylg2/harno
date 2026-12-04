@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             model.step = step
         } else {
             let model = OnboardingModel(step: step)
-            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 560),
+            let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 620, height: 600),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
             window.title = String(localized: "Добро пожаловать в Harno")
             window.isReleasedWhenClosed = false
